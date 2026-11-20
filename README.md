@@ -60,6 +60,19 @@ mvn clean package
 java -jar target/event-management-1.0.0-shaded.jar
 ```
 
+### 🐳 Run with Docker
+
+You can build and run the entire application in a Docker container with zero host Java/Maven dependencies:
+
+```bash
+# Option A: Run using Docker Compose (Recommended)
+docker compose up -d
+
+# Option B: Build and run with Docker CLI
+docker build -t event-management:1.0.0 .
+docker run -d -p 8081:8081 -v ${PWD}/eventmanagement.db:/app/eventmanagement.db --name event-app event-management:1.0.0
+```
+
 ### Access the Application
 
 | Resource | URL |

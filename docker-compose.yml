@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  event-management:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: event-management:1.0.0
+    container_name: event-management-app
+    ports:
+      - "8081:8081"
+    volumes:
+      # Persist SQLite database file on host machine across container restarts
+      - ./eventmanagement.db:/app/eventmanagement.db
+    restart: unless-stopped
+    environment:
+      - PORT=8081
