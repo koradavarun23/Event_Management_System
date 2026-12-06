@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-service
+  namespace: event-management
+  labels:
+    app: event-frontend
+spec:
+  type: LoadBalancer
+  selector:
+    app: event-frontend
+  ports:
+    - name: http
+      port: 30081
+      targetPort: 80
+      nodePort: 30081

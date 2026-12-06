@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: event-management-config
+  namespace: event-management
+data:
+  PORT: "8081"
+  DB_PATH: "/app/data/eventmanagement.db"
+  BACKEND_URL: "http://backend-service:8081"

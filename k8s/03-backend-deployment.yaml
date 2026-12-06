@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: event-backend
+  namespace: event-management
+  labels:
+    app: event-backend
+spec:
+  replicas: 1
+  strategy:
+    # Recreate ensures SQLite file lock on RWO PersistentVolume is cleanly released before new pod starts
+    type: Recreate
+  selector:
+    matchLabels:
+      app: event-backend
+  template:
+    metadata:
+      labels:
+        app: event-backend
+    spec:
+      containers:
+        - name: backend
+          image: event-management-backend:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8081
+          envFrom:
+            - configMapRef:
+                name: event-management-config
+          volumeMounts:
+            - name: sqlite-storage
+              mountPath: /app/data
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8081
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8081
+            initialDelaySeconds: 25
+            periodSeconds: 15
+            failureThreshold: 3
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+      volumes:
+        - name: sqlite-storage
+          persistentVolumeClaim:
+            claimName: backend-data-pvc

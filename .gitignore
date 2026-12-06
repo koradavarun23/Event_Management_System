@@ -1,82 +1,50 @@
 # =============================================
 # Java / Maven
 # =============================================
-
-# Compiled class files
 *.class
-
-# Log files
 *.log
-
-# Package files
 *.jar
 *.war
 *.ear
 *.zip
 *.tar.gz
 *.rar
-
-# Maven build output — keep this out of VCS
 target/
-
-# Maven wrapper
+backend/target/
 .mvn/wrapper/maven-wrapper.jar
 
 # =============================================
-# IDE — IntelliJ IDEA
+# IDE
 # =============================================
 .idea/
 *.iml
 *.iws
 out/
 *.ipr
-
-# =============================================
-# IDE — Eclipse
-# =============================================
 .project
 .classpath
 .settings/
 bin/
-
-# =============================================
-# IDE — VS Code
-# =============================================
 .vscode/
-
-# =============================================
-# IDE — NetBeans
-# =============================================
 nbproject/private/
 build/
-nbbuild/
 dist/
-nbdist/
-.nb-gradle/
 
 # =============================================
 # Database
 # =============================================
-# SQLite database file created at runtime
 eventmanagement.db
 *.db
 *.sqlite
+*.db-journal
+*.db-wal
 
 # =============================================
-# OS generated files
+# OS & Environment
 # =============================================
 .DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
 Thumbs.db
 desktop.ini
-
-# =============================================
-# Environment / Secrets
-# =============================================
 .env
 *.env
 secrets.properties

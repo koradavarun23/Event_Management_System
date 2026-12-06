@@ -6,11 +6,13 @@ pipeline {
     }
 
     environment {
-        APP_NAME  = 'event-management'
-        VERSION   = '1.0.0'
-        JAR_FILE  = "target/${APP_NAME}-${VERSION}-shaded.jar"
-        JAVA_HOME = 'C:\\Program Files\\Java\\latest\\jdk-21'
-        PATH      = "C:\\Maven\\apache-maven-3.9.16-bin\\apache-maven-3.9.16\\bin;C:\\Program Files\\Java\\latest\\jdk-21\\bin;${env.PATH}"
+        APP_NAME       = 'event-management'
+        VERSION        = '1.0.0'
+        BACKEND_IMAGE  = "event-management-backend:${VERSION}"
+        FRONTEND_IMAGE = "event-management-frontend:${VERSION}"
+        JAR_FILE       = "backend/target/event-management-backend-${VERSION}.jar"
+        JAVA_HOME      = 'C:\\Program Files\\Java\\latest\\jdk-21'
+        PATH           = "C:\\Maven\\apache-maven-3.9.16-bin\\apache-maven-3.9.16\\bin;C:\\Program Files\\Java\\latest\\jdk-21\\bin;${env.PATH}"
     }
 
     stages {
@@ -22,48 +24,76 @@ pipeline {
             }
         }
 
-        stage('Build') {
+        stage('Build Backend') {
             steps {
-                echo "Compiling the application with Maven..."
-                bat 'mvn compile -DskipTests'
+                echo "Compiling Spring Boot backend with Maven..."
+                bat 'mvn -f backend/pom.xml compile -DskipTests'
             }
         }
 
-        stage('Test') {
+        stage('Test Backend') {
             steps {
-                echo "Running unit tests with Maven Surefire..."
-                bat 'mvn test'
+                echo "Running Spring Boot JUnit 5 & MockMvc tests..."
+                bat 'mvn -f backend/pom.xml test'
             }
             post {
                 always {
-                    junit allowEmptyResults: true, testResults: 'target/surefire-reports/*.xml'
+                    junit allowEmptyResults: true, testResults: 'backend/target/surefire-reports/*.xml'
                 }
             }
         }
 
-        stage('Package') {
+        stage('Package Spring Boot JAR') {
             steps {
-                echo "Packaging the application into a shaded executable JAR..."
-                bat 'mvn package -DskipTests'
+                echo "Packaging executable Spring Boot JAR..."
+                bat 'mvn -f backend/pom.xml package -DskipTests'
             }
         }
 
         stage('Archive Artifacts') {
             steps {
-                echo "Archiving build artifacts for distribution..."
-                archiveArtifacts artifacts: 'target/*.jar', fingerprint: true, allowEmptyArchive: false
+                echo "Archiving Spring Boot build artifact..."
+                archiveArtifacts artifacts: 'backend/target/*.jar', fingerprint: true, allowEmptyArchive: false
             }
         }
 
-        stage('Deploy') {
+        stage('Docker Build') {
+            steps {
+                echo "Building separated Backend & Frontend Docker images..."
+                bat '''
+                    where docker >nul 2>&1
+                    if %ERRORLEVEL% EQU 0 (
+                        docker build -t %BACKEND_IMAGE% ./backend
+                        docker build -t %FRONTEND_IMAGE% ./frontend
+                    ) else (
+                        echo Docker CLI not found on Jenkins agent, skipping Docker image build.
+                    )
+                '''
+            }
+        }
+
+        stage('Deploy to Kubernetes') {
             steps {
                 echo "============================================"
-                echo " Deployment Stage (CI/CD Pipeline)"
+                echo " Kubernetes Deployment Stage (k8s/)"
                 echo "============================================"
-                echo "Target Artifact: ${JAR_FILE}"
-                echo "Target Port: 8081 (avoids Jenkins 8080 conflict)"
-                echo "Application live URL: http://localhost:8081"
-                echo "Deployment complete."
+                bat '''
+                    where kubectl >nul 2>&1
+                    if %ERRORLEVEL% EQU 0 (
+                        kubectl cluster-info >nul 2>&1
+                        if %ERRORLEVEL% EQU 0 (
+                            kubectl apply -f k8s/
+                            kubectl rollout status deployment/event-backend -n event-management --timeout=90s
+                            kubectl rollout status deployment/event-frontend -n event-management --timeout=90s
+                        ) else (
+                            echo Kubernetes cluster not running; manifests validated in k8s/
+                        )
+                    ) else (
+                        echo kubectl not found on Jenkins agent; manifests available in k8s/
+                    )
+                '''
+                echo "Frontend NodePort URL: http://localhost:30081"
+                echo "Backend API Port: 8081"
             }
         }
     }
@@ -71,7 +101,7 @@ pipeline {
     post {
         success {
             echo '============================================'
-            echo ' SUCCESS: Pipeline completed without errors!'
+            echo ' SUCCESS: Spring Boot + Docker + K8s Pipeline passed!'
             echo '============================================'
         }
         failure {

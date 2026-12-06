@@ -1,17 +1,36 @@
-version: '3.8'
-
 services:
-  event-management:
+  backend:
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
-    image: event-management:1.0.0
-    container_name: event-management-app
+    image: event-management-backend:1.0.0
+    container_name: event-management-backend
     ports:
       - "8081:8081"
-    volumes:
-      # Persist SQLite database file on host machine across container restarts
-      - ./eventmanagement.db:/app/eventmanagement.db
-    restart: unless-stopped
     environment:
       - PORT=8081
+      - DB_PATH=/app/data/eventmanagement.db
+    volumes:
+      - ./eventmanagement.db:/app/data/eventmanagement.db
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: event-management-frontend:1.0.0
+    container_name: event-management-frontend
+    ports:
+      - "3000:80"
+    environment:
+      - BACKEND_URL=http://backend:8081
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
