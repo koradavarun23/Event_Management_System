@@ -92,7 +92,7 @@ pipeline {
                         echo kubectl not found on Jenkins agent; manifests available in k8s/
                     )
                 '''
-                echo "Frontend NodePort URL: http://localhost:30081"
+                echo "Frontend LoadBalancer URL: http://localhost:30081"
                 echo "Backend API Port: 8081"
             }
         }
