@@ -78,9 +78,10 @@ Event_management/
 │   ├── 03-backend-deployment.yaml           # Spring Boot Deployment + Actuator probes
 │   ├── 04-backend-service.yaml              # ClusterIP Service (`backend-service:8081`)
 │   ├── 05-frontend-deployment.yaml          # Nginx Frontend Deployment (2 replicas)
-│   ├── 06-frontend-service.yaml             # NodePort Service (port 30081)
+│   ├── 06-frontend-service.yaml             # LoadBalancer Service (port 30081)
 │   └── 07-ingress.yaml                      # Ingress routing `/` and `/api`
 │
+├── COMPLETE_PROJECT_GUIDE.docx              # Complete end-to-end technical textbook
 ├── docker-compose.yml                       # Multi-container orchestration (frontend + backend)
 ├── Jenkinsfile                              # Declarative CI/CD pipeline
 └── README.md
@@ -151,7 +152,7 @@ docker compose down
    kubectl get pvc -n event-management
    ```
 5. **Access the Application**:
-   * **NodePort**: `http://localhost:30081`
+   * **LoadBalancer (Browser URL)**: `http://localhost:30081`
    * **Port-forward (if NodePort/LoadBalancer isn't directly routed)**:
      ```powershell
      kubectl port-forward svc/frontend-service 3000:30081 -n event-management
