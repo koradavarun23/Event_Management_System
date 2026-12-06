@@ -62,12 +62,12 @@ pipeline {
                 echo "Building separated Backend & Frontend Docker images..."
                 bat '''
                     where docker >nul 2>&1
-                    if %ERRORLEVEL% EQU 0 (
-                        docker build -t %BACKEND_IMAGE% ./backend
-                        docker build -t %FRONTEND_IMAGE% ./frontend
-                    ) else (
+                    if errorlevel 1 (
                         echo Docker CLI not found on Jenkins agent, skipping Docker image build.
+                        exit /b 0
                     )
+                    docker build -t %BACKEND_IMAGE% ./backend || exit /b 1
+                    docker build -t %FRONTEND_IMAGE% ./frontend || exit /b 1
                 '''
             }
         }
@@ -79,18 +79,20 @@ pipeline {
                 echo "============================================"
                 bat '''
                     where kubectl >nul 2>&1
-                    if %ERRORLEVEL% EQU 0 (
-                        kubectl cluster-info >nul 2>&1
-                        if %ERRORLEVEL% EQU 0 (
-                            kubectl apply -f k8s/
-                            kubectl rollout status deployment/event-backend -n event-management --timeout=90s
-                            kubectl rollout status deployment/event-frontend -n event-management --timeout=90s
-                        ) else (
-                            echo Kubernetes cluster not running; manifests validated in k8s/
-                        )
-                    ) else (
+                    if errorlevel 1 (
                         echo kubectl not found on Jenkins agent; manifests available in k8s/
+                        exit /b 0
                     )
+                    kubectl get nodes >nul 2>&1
+                    if errorlevel 1 (
+                        echo Kubernetes cluster/kubeconfig not accessible to Jenkins service; manifests validated in k8s/
+                        echo Hint: Run Jenkins service under your Windows user account or configure KUBECONFIG so Stage 7 can deploy to Docker Desktop K8s.
+                        exit /b 0
+                    )
+                    kubectl apply -f k8s/ || exit /b 1
+                    kubectl rollout restart deployment/event-backend deployment/event-frontend -n event-management || exit /b 1
+                    kubectl rollout status deployment/event-backend -n event-management --timeout=120s || exit /b 1
+                    kubectl rollout status deployment/event-frontend -n event-management --timeout=120s || exit /b 1
                 '''
                 echo "Frontend LoadBalancer URL: http://localhost:30081"
                 echo "Backend API Port: 8081"
